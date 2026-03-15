@@ -1,0 +1,174 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Profil de {{ targetUser.pseudo }}{% endblock %}
+
+{% block body %}
+<style>
+    /* Petit effet sympa au survol des photos de la galerie */
+    .img-zoomable {
+        cursor: zoom-in;
+        transition: transform 0.3s ease, filter 0.3s ease;
+    }
+    .img-zoomable:hover {
+        transform: scale(1.05);
+        filter: brightness(90%);
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+    <a href="{{ path('app_discover') }}" class="btn btn-outline-secondary mb-3 rounded-pill">
+        <i class="bi bi-arrow-left"></i> Retour au Swipe
+    </a>
+
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg" style="border-radius: 20px; overflow: hidden; border: none;">
+                
+                {# --- LOGIQUE DE L'AVATAR --- #}
+                {% set profile_img = 'https://cdn-icons-png.flaticon.com/512/847/847969.png' %}
+                {% if targetUser.profil is not null %}
+                    {% if targetUser.profil.photoDeProfil %}
+                        {% set profile_img = asset('uploads/profil/' ~ targetUser.profil.photoDeProfil) %}
+                    {% elseif targetUser.profil.photos|length > 0 %}
+                        {% set profile_img = asset('uploads/galerie/' ~ targetUser.profil.photos|first.url) %}
+                    {% else %}
+                        {% set genre = targetUser.profil.genre|default('')|lower %}
+                        {% if 'homme' in genre or genre == 'm' %}
+                            {% set profile_img = 'https://cdn-icons-png.flaticon.com/512/4140/4140048.png' %}
+                        {% elseif 'femme' in genre or genre == 'f' %}
+                            {% set profile_img = 'https://cdn-icons-png.flaticon.com/512/4140/4140047.png' %}
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+                
+                {# En-tête avec Photo (Cliquable) #}
+                <div class="img-zoomable"style="width: 100%; height: 400px; overflow: hidden; background: #111;"data-bs-toggle="modal"data-bs-target="#mainPhotoModal">
+                    <img src="{{ profile_img }}"alt="Photo de profil principale"style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
+                </div>
+
+                {# Modal pour la Grande Photo Principale #}
+                <div class="modal fade" id="mainPhotoModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content bg-transparent border-0">
+                            <div class="modal-body p-0 text-center position-relative">
+                                {# On affiche l'image en grand #}
+                                <img src="{{ profile_img }}" class="img-fluid rounded shadow" alt="Photo de profil principale">
+                                {# Bouton pour fermer (la petite croix en haut à droite) #}
+                                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>                
+                <div class="card-body p-4">
+                    <h2 class="fw-bold mb-1">
+                        {{ targetUser.pseudo }} 
+                        {% if targetUser.profil and targetUser.profil.age %}
+                            <span class="text-muted fw-normal">{{ targetUser.profil.age }} ans</span>
+                        {% endif %}
+                    </h2>
+
+                    {% if app.user and app.user.id != targetUser.id %}
+                        <div class="mb-3 d-flex flex-wrap gap-2">
+                            <a href="{{ path('app_signalement_new', {'id': targetUser.id}) }}" class="btn btn-outline-danger btn-sm rounded-pill">
+                                <i class="bi bi-flag-fill me-1"></i> Signaler ce profil
+                            </a>
+
+<form method="post" action="{{ path('app_blocage_create', {'id': targetUser.id}) }}" onsubmit="return confirm('Confirmer le blocage de cet utilisateur ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('block_user_' ~ targetUser.id) }}">
+
+                                <button type="submit" class="btn btn-dark btn-sm rounded-pill">
+                                    <i class="bi bi-slash-circle me-1"></i> Bloquer
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                    {% if targetUser.profil %}
+                        {% if targetUser.profil.ville %}
+                            <p class="text-muted mb-4"><i class="bi bi-geo-alt-fill text-danger"></i> Vit à {{ targetUser.profil.ville }}</p>
+                        {% endif %}
+
+                        {# Section Bio #}
+                        {% if targetUser.profil.bio %}
+                            <h5 class="fw-bold border-top pt-3 mt-3">À propos de moi</h5>
+                            <p style="font-size: 1.1rem; color: #444;">{{ targetUser.profil.bio }}</p>
+                        {% endif %}
+
+                        {# Section Centres d'intérêt #}
+                        {% if targetUser.profil.centreInterets|length > 0 %}
+                            <h5 class="fw-bold border-top pt-3 mt-3">Centres d'intérêt</h5>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                {% for centre in targetUser.profil.centreInterets %}
+                                    <span class="badge bg-light text-dark border px-3 py-2 rounded-pill" style="font-size: 0.9rem;">
+                                        {{ centre.libelle }}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        {# Section Galerie photos avec Navigation #}
+        {% if targetUser.profil.photos|length > 0 %}
+            <h5 class="fw-bold border-top pt-3 mt-3">Galerie photos</h5>
+            <div class="row g-2">
+                {% for photo in targetUser.profil.photos %}
+                    <div class="col-4">
+                        <img src="{{ asset('uploads/galerie/' ~ photo.url) }}" 
+                            class="img-fluid rounded shadow-sm img-zoomable" 
+                            style="height: 100px; width: 100%; object-fit: cover;"
+                            alt="Photo galerie"
+                            data-bs-toggle="modal" 
+                            data-bs-target="#photoModal{{ loop.index }}">
+                    </div>
+
+                    {# --- Modal avec boutons de navigation --- #}
+                    <div class="modal fade" id="photoModal{{ loop.index }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content bg-transparent border-0">
+                                <div class="modal-body p-0 text-center position-relative">
+                                    
+                                    {# Bouton Précédent (affiché sauf pour la 1ère photo) #}
+                                    {% if not loop.first %}
+                                        <button class="btn btn-link text-white position-absolute top-50 start-0 translate-middle-y ms-2" 
+                                                data-bs-target="#photoModal{{ loop.index - 1 }}" data-bs-toggle="modal" style="font-size: 2rem; z-index: 1050; text-decoration: none;">
+                                            <i class="bi bi-chevron-left"></i>
+                                        </button>
+                                    {% endif %}
+
+                                    <img src="{{ asset('uploads/galerie/' ~ photo.url) }}" class="img-fluid rounded shadow" alt="Photo agrandie">
+
+                                    {# Bouton Suivant (affiché sauf pour la dernière photo) #}
+                                    {% if not loop.last %}
+                                        <button class="btn btn-link text-white position-absolute top-50 end-0 translate-middle-y me-2" 
+                                                data-bs-target="#photoModal{{ loop.index + 1 }}" data-bs-toggle="modal" style="font-size: 2rem; z-index: 1050; text-decoration: none;">
+                                            <i class="bi bi-chevron-right"></i>
+                                        </button>
+                                    {% endif %}
+
+                                    <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+                    {% else %}
+                        <p class="text-muted mt-3">Cet utilisateur n'a pas encore rempli son profil.</p>
+                    {% endif %}
+                </div>
+
+                {# Pied de page avec les boutons #}
+                <div class="card-footer bg-white border-top-0 pb-4 d-flex justify-content-center gap-4">
+                    <a href="{{ path('app_swipe', {'id': targetUser.id, 'action': 'dislike'}) }}" class="btn bg-white shadow-sm" style="font-size: 30px; border-radius: 50%; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; color: #fd5068; border: 1px solid #eee;">
+                        ❌
+                    </a>
+                    <a href="{{ path('app_swipe', {'id': targetUser.id, 'action': 'like'}) }}" class="btn bg-white shadow-sm" style="font-size: 30px; border-radius: 50%; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; color: #1ce589; border: 1px solid #eee;">
+                        ❤️
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

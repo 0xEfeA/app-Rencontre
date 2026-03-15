@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon Profil - {{ user.pseudo }}{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="row">
+        {# Colonne Gauche : Avatar #}
+        <div class="col-md-4">
+            <div class="card shadow mb-4">
+                <div class="card-body text-center">
+                    {% if profil.photoDeProfil%}
+                        <img src="{{ asset('uploads/profil/' ~ profil.photoDeProfil) }}" class="img-fluid rounded shadow-sm" alt="Photo de profil">
+                    {% else %}
+                        <img src="https://ui-avatars.com/api/?name={{ user.pseudo }}&size=200" class="img-fluid rounded" alt="Avatar">
+                    {% endif %}
+                    <h3 class="mt-3">{{ user.pseudo }}</h3>
+                    <p class="text-muted">{{ user.email }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Mes Informations</h5>
+                    <a href="{{ path('app_profil_edit') }}" class="btn btn-sm btn-light">Modifier</a>
+                    <a href="{{ path('app_profil_notifications') }}" class="btn btn-sm btn-info text-white ms-2">Notifications</a>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <tr><th>Genre :</th><td>{{ profil.genre|default('Non renseigné') }}</td></tr>
+                        <tr><th>Âge :</th><td>{{ profil.age ? profil.age ~ ' ans' : 'Non renseigné' }}</td></tr>
+                        <tr><th>Ville :</th><td>{{ profil.ville|default('Non renseignée') }}</td></tr>
+                        <tr><th>Ma Bio :</th><td>{{ profil.bio|default('Aucune bio rédigée.')|nl2br }}</td></tr>
+                        <tr>
+                            <th>Centres d'intérêt :</th>
+                            <td>
+                                {% if profil.centreInterets|length > 0 %}
+                                    <div class="d-flex flex-wrap gap-2">
+                                        {% for centre in profil.centreInterets %}
+                                            <span class="badge bg-primary rounded-pill px-3 py-2">{{ centre.libelle }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">Aucun centre d'intérêt renseigné.</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <hr>
+                    <h5 class="mt-4">Ma Galerie Photos</h5>
+                    <div class="row mt-3">
+                        {% for photo in profil.photos %}
+                            <div class="col-6 col-sm-4 mb-3">
+                                <div class="position-relative">
+                                    <img src="{{ asset('uploads/galerie/' ~ photo.url) }}" 
+                                         class="img-thumbnail w-100" 
+                                         style="height: 120px; object-fit: cover;">
+                                    
+                                    <a href="/profil/photo/supprimer/{{ photo.id }}" 
+                                       class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1"
+                                       onclick="return confirm('Supprimer cette photo ?')">×</a>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="col-12">
+                                <p class="text-muted ms-2 italic">Aucune photo dans votre galerie.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

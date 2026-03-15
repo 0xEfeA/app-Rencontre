@@ -1,0 +1,176 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier mon profil{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="h5 mb-0">Modifier mon profil et mes photos</h2>
+                </div>
+                
+                <div class="card-body">
+                    {% for message in app.flashes('success') %}
+                        <div class="alert alert-success">{{ message }}</div>
+                    {% endfor %}
+
+                    {{ form_start(form, {'attr': {'enctype': 'multipart/form-data'}}) }}
+
+                        <div class="row mb-4">
+                            <div class="col-md-4 border-end">
+                                <h4 class="h6 fw-bold mb-3">Photo de profil</h4>
+                                <div class="text-center mb-3">
+                                    {% if profil.photoDeProfil %}
+                                        <img src="{{ asset('uploads/profil/' ~ profil.photoDeProfil) }}" 
+                                             class="img-thumbnail rounded-circle" 
+                                             style="width: 150px; height: 150px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="bg-light rounded-circle d-inline-block p-5 text-muted">
+                                            <i class="fas fa-user fa-3x"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                {{ form_row(form.photoDeProfilFile) }}
+                            </div>
+
+                            <div class="col-md-8">
+                                <h4 class="h6 fw-bold mb-3">Ma Galerie Photos</h4>
+                                <div class="row g-2 mb-3">
+                                    {% for photo in profil.photos %}
+                                        <div class="col-4 col-sm-3 position-relative">
+                                            <img src="{{ asset('uploads/galerie/' ~ photo.url) }}" 
+                                                 class="img-fluid rounded border" 
+                                                 style="height: 100px; width: 100%; object-fit: cover;">
+                                            
+                                            <a href="{{ path('app_photo_delete', {'id': photo.id}) }}" 
+                                               class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1"
+                                               onclick="return confirm('Supprimer cette photo ?')">
+                                               ×
+                                            </a>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted small italic ms-2">Votre galerie est vide.</p>
+                                    {% endfor %}
+                                </div>
+                                {{ form_row(form.galerieFiles) }}
+                                <small class="text-muted">Vous pouvez sélectionner plusieurs images.</small>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                {{ form_row(form.dateNaissance) }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form_row(form.genre) }}
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                         <div class="col-md-6">
+                              {{ form_row(form.ville) }}
+                             {#  On place le datalist DANS le HTML, juste sous le champ ! #}
+                            <datalist id="villes-list"></datalist>
+                          </div>
+                         <div class="col-md-6">
+                           {{ form_row(form.quartier) }}
+                         </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_row(form.bio) }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Vos centres d'intérêt</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for child in form.centreInterets %}
+                                    <div class="form-check form-check-inline border rounded p-2 px-3">
+                                        {{ form_widget(child, {'attr': {'class': 'form-check-input'}}) }}
+                                        {{ form_label(child, null, {'label_attr': {'class': 'form-check-label'}}) }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">Mettre à jour mon profil</button>
+                        </div>
+
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {# Si ton layout parent a des scripts, on les garde #}
+    {% if block('javascripts', 'base.html.twig') is defined %}
+        {{ parent() }}
+    {% endif %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const villeInput = document.getElementById('profil_ville');
+            const dataList = document.getElementById('villes-list');
+            const form = villeInput.closest('form'); //On récupère le formulaire
+
+            if (villeInput && dataList && form) {
+                
+                //La recherche de ville 
+                villeInput.addEventListener('input', function() {
+                    const saisie = this.value.trim();
+                    
+                    if (saisie.length >= 2) {
+                        const url = `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(saisie)}&fields=nom&boost=population&limit=5`;
+                        
+                        fetch(url)
+                            .then(response => response.json())
+                            .then(data => {
+                                dataList.innerHTML = ''; 
+                                data.forEach(ville => {
+                                    const option = document.createElement('option');
+                                    option.value = ville.nom;
+                                    dataList.appendChild(option);
+                                });
+                            })
+                            .catch(error => console.error("Erreur avec l'API Ville :", error));
+                    } else {
+                        dataList.innerHTML = ''; // On vide si l'utilisateur efface tout
+                    }
+                });
+
+                // Le blocage du formulaire si la ville est inventée 
+                form.addEventListener('submit', function(event) {
+                    const saisie = villeInput.value.trim();
+                    
+                    // Si le champ n'est pas vide
+                    if (saisie !== '') {
+                        let villeEstValide = false;
+                        
+                        // On vérifie si ce qui est écrit correspond EXACTEMENT à une option du menu déroulant
+                        for (let i = 0; i < dataList.options.length; i++) {
+                            if (dataList.options[i].value.toLowerCase() === saisie.toLowerCase()) {
+                                villeEstValide = true;
+                                break;
+                            }
+                        }
+
+                        // Si on n'a pas trouvé de correspondance
+                        if (!villeEstValide) {
+                            event.preventDefault(); // On stoppe l'envoi vers Symfony !
+                            alert("Veuillez sélectionner une ville valide dans la liste proposée !");
+                            villeInput.focus(); // On remet le curseur dans la case
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}
